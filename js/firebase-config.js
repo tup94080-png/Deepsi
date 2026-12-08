@@ -5,13 +5,12 @@ import { getAuth, GoogleAuthProvider } from "https://www.gstatic.com/firebasejs/
 
 // Replace with your project's Firebase Console configuration
 const firebaseConfig = {
-  apiKey: "YOUR_FIREBASE_API_KEY",
-  authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
-  projectId: "YOUR_PROJECT_ID",
-  storageBucket: "YOUR_PROJECT_ID.appspot.com",
-  messagingSenderId: "YOUR_MESSAGING_SENDER_ID",
-  appId: "YOUR_APP_ID",
-  measurementId: "YOUR_MEASUREMENT_ID",
+  apiKey: "AIzaSyAUY5xhYednim7ApSmR38LBhfsz-IV8nfw",
+  authDomain: "pleasure-hub-504018.firebaseapp.com",
+  projectId: "pleasure-hub-504018",
+  storageBucket: "pleasure-hub-504018.firebasestorage.app",
+  messagingSenderId: "185612219987",
+  appId: "1:185612219987:web:77af536c8c684cb4ddb8a6",
 };
 
 const app = initializeApp(firebaseConfig);
