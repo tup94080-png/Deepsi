@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepSi — Personalize Your Experience</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <style>
+    .gender-options {
+      display: grid;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .gender-option {
+      display: flex;
+      align-items: center;
+      gap: 0.85rem;
+      padding: 0.9rem 1rem;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .gender-option:hover {
+      border-color: var(--accent);
+    }
+
+    .gender-option:has(input:checked) {
+      border-color: var(--accent);
+      background-color: rgba(56, 189, 248, 0.12);
+    }
+
+    .gender-option input[type="radio"] {
+      width: auto;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .gender-label {
+      font-weight: 500;
+      color: var(--text-primary);
+    }
+
+    .user-badge {
+      font-size: 0.85rem;
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-layout">
+    <section class="brand-panel" aria-label="About DeepSi">
+      <div class="brand-content">
+        <div class="logo">DeepSi</div>
+        <h1>Personalize your AI space.</h1>
+        <p>
+          Help us tailor your DeepSi companion, friendship, discussion, and
+          research experience.
+        </p>
+      </div>
+    </section>
+
+    <section class="form-panel" aria-label="Gender selection">
+      <div class="auth-card">
+        <div class="auth-header">
+          <h2>Select your gender</h2>
+          <p>Choose the option that best describes you.</p>
+        </div>
+
+        <p id="user-email" class="user-badge"></p>
+
+        <form id="gender-form" novalidate>
+          <div class="gender-options" role="radiogroup" aria-label="Gender">
+            <label class="gender-option">
+              <input type="radio" name="gender" value="male" required />
+              <span class="gender-label">Male</span>
+            </label>
+
+            <label class="gender-option">
+              <input type="radio" name="gender" value="female" />
+              <span class="gender-label">Female</span>
+            </label>
+
+            <label class="gender-option">
+              <input type="radio" name="gender" value="other" />
+              <span class="gender-label">Other</span>
+            </label>
+          </div>
+
+          <div
+            id="form-status"
+            class="form-status"
+            role="status"
+            aria-live="polite"
+          ></div>
+
+          <button type="submit" id="continue-btn" class="primary-btn">
+            Continue
+          </button>
+        </form>
+
+        <div class="auth-footer">
+          <button type="button" id="signout-btn" class="link-btn">
+            Sign out
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      onAuthStateChanged,
+      signOut,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { auth } from "../js/firebase-config.js";
+
+    const genderForm = document.getElementById("gender-form");
+    const formStatus = document.getElementById("form-status");
+    const userEmailEl = document.getElementById("user-email");
+    const signOutBtn = document.getElementById("signout-btn");
+
+    let currentUser = null;
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        window.location.href = "../index.html";
+        return;
+      }
+
+      currentUser = user;
+      userEmailEl.textContent = `Signed in as ${user.email}`;
+
+      // Pre-select previously saved choice for this user if it exists
+      const savedGender = localStorage.getItem(`deepsi_gender_${user.uid}`);
+      if (savedGender) {
+        const match = genderForm.querySelector(`input[value="${savedGender}"]`);
+        if (match) match.checked = true;
+      }
+    });
+
+    genderForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      formStatus.textContent = "";
+      formStatus.className = "form-status";
+
+      const selected = genderForm.querySelector('input[name="gender"]:checked');
+      if (!selected) {
+        formStatus.textContent = "Please select an option to continue.";
+        formStatus.className = "form-status error";
+        return;
+      }
+
+      if (currentUser) {
+        localStorage.setItem(`deepsi_gender_${currentUser.uid}`, selected.value);
+      }
+
+      formStatus.textContent = `Saved (${selected.value}). Ready for the next step.`;
+      formStatus.className = "form-status success";
+    });
+
+    signOutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "../index.html";
+    });
+  </script>
+</body>
+</html>
