@@ -25,4 +25,4 @@ googleProvider.setCustomParameters({
   prompt: "select_account",
 });
 
-export { app, auth, googleProvider };
+export { app,db,auth, googleProvider };
