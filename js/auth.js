@@ -10,7 +10,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { auth, googleProvider } from "./firebase-config.js";
 
-const REDIRECT_URL = "/workspace.html";
+const REDIRECT_URL = "./src/genderquery.html";
 
 let authMode = "login"; // "login" | "register"
 
