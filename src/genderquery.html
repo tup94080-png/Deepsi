@@ -148,7 +148,9 @@
       formStatus.textContent = "";
       formStatus.className = "form-status";
 
+
       const selected = genderForm.querySelector('input[name="gender"]:checked');
+      
       if (!selected) {
         formStatus.textContent = "Please select an option to continue.";
         formStatus.className = "form-status error";
@@ -157,6 +159,7 @@
 
       if (currentUser) {
         localStorage.setItem(`deepsi_gender_${currentUser.uid}`, selected.value);
+        window.location.href = "./subscription.html"
       }
 
       formStatus.textContent = `Saved (${selected.value}). Ready for the next step.`;

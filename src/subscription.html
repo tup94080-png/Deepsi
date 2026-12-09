@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepSi — Subscription</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <style>
+    .plan-box {
+      padding: 1rem;
+      background-color: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius);
+      margin-bottom: 1.25rem;
+    }
+
+    .plan-price {
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0.25rem 0;
+    }
+
+    .user-badge {
+      font-size: 0.85rem;
+      color: var(--accent);
+      margin-bottom: 1rem;
+    }
+  </style>
+</head>
+<body>
+  <main class="auth-layout">
+    <section class="brand-panel" aria-label="DeepSi Pro">
+      <div class="brand-content">
+        <div class="logo">DeepSi</div>
+        <h1>Unlock full AI access.</h1>
+        <p>
+          Pay securely with Airtel Money, M-Pesa, or card via Pesapal.
+          Your subscription is tied directly to your Firebase account.
+        </p>
+      </div>
+    </section>
+
+    <section class="form-panel" aria-label="Subscription checkout">
+      <div class="auth-card">
+        <div class="auth-header">
+          <h2>DeepSi Pro Test</h2>
+          <p>Complete a test transaction to unlock the confirmation page.</p>
+        </div>
+
+        <p id="user-email" class="user-badge"></p>
+
+        <div class="plan-box">
+          <strong>Test Plan</strong>
+          <div class="plan-price">KES 1.00</div>
+          <small style="color: var(--text-muted);">
+            Supports Airtel Money, M-Pesa &amp; Cards (Pesapal)
+          </small>
+        </div>
+
+        <form id="sub-form" novalidate>
+          <div class="field-group">
+            <label for="phone">Airtel / Mobile Number</label>
+            <input
+              type="tel"
+              id="phone"
+              name="phone"
+              placeholder="07XXXXXXXX or 2547XXXXXXXX"
+              required
+            />
+            <span class="field-error" id="phone-error" aria-live="polite"></span>
+          </div>
+
+          <div id="form-status" class="form-status" role="status" aria-live="polite"></div>
+
+          <button type="submit" id="pay-btn" class="primary-btn">
+            Proceed to Payment
+          </button>
+        </form>
+
+        <div class="auth-footer">
+          <button type="button" id="signout-btn" class="link-btn">Sign out</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      onAuthStateChanged,
+      signOut,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      doc,
+      getDoc,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { auth, db } from "../js/firebase-config.js";
+
+    // Replace with your deployed Render backend URL (e.g. https://deepsi-api.onrender.com)
+    const BACKEND_URL = "https://YOUR_BACKEND_URL";
+
+    const subForm = document.getElementById("sub-form");
+    const phoneInput = document.getElementById("phone");
+    const phoneError = document.getElementById("phone-error");
+    const formStatus = document.getElementById("form-status");
+    const payBtn = document.getElementById("pay-btn");
+    const userEmailEl = document.getElementById("user-email");
+    const signOutBtn = document.getElementById("signout-btn");
+
+    let currentUser = null;
+
+    function setStatus(msg, type = "") {
+      formStatus.textContent = msg;
+      formStatus.className = `form-status ${type}`;
+    }
+
+    async function verifyReturnFromPesapal(user) {
+      const params = new URLSearchParams(window.location.search);
+      const orderTrackingId = params.get("OrderTrackingId");
+      if (!orderTrackingId) return false;
+
+      setStatus("Verifying your payment with Pesapal...", "success");
+      payBtn.disabled = true;
+
+      try {
+        const idToken = await user.getIdToken();
+        const res = await fetch(
+          `${BACKEND_URL}/api/pesapal/verify?orderTrackingId=${encodeURIComponent(orderTrackingId)}`,
+          {
+            headers: { Authorization: `Bearer ${idToken}` },
+          }
+        );
+        const data = await res.json();
+
+        if (res.ok && data.subscribed) {
+          setStatus("Payment verified! Redirecting...", "success");
+          window.location.href = "./confirmed.html";
+          return true;
+        }
+
+        setStatus(data.message || "Payment not completed yet.", "error");
+      } catch (err) {
+        setStatus("Could not verify payment. Please try again.", "error");
+      } finally {
+        payBtn.disabled = false;
+      }
+      return false;
+    }
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = "../index.html";
+        return;
+      }
+
+      currentUser = user;
+      userEmailEl.textContent = `Signed in as ${user.email}`;
+
+      // If returning from Pesapal checkout, verify the transaction
+      const handled = await verifyReturnFromPesapal(user);
+      if (handled) return;
+
+      // If already subscribed in Firestore, skip straight to confirmed.html
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (snap.exists() && snap.data().subscribed === true) {
+        window.location.href = "./confirmed.html";
+      }
+    });
+
+    subForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      phoneError.textContent = "";
+      setStatus("");
+
+      const phone = phoneInput.value.trim();
+      if (!phone || phone.length < 9) {
+        phoneError.textContent = "Enter a valid mobile number.";
+        return;
+      }
+
+      if (!currentUser) return;
+
+      payBtn.disabled = true;
+      payBtn.textContent = "Connecting to Pesapal...";
+
+      try {
+        const idToken = await currentUser.getIdToken();
+        const res = await fetch(`${BACKEND_URL}/api/pesapal/create-order`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            phoneNumber: phone,
+            callbackUrl: window.location.href.split("?")[0],
+          }),
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.redirect_url) {
+          throw new Error(data.message || "Failed to start payment.");
+        }
+
+        window.location.href = data.redirect_url;
+      } catch (err) {
+        setStatus(err.message, "error");
+        payBtn.disabled = false;
+        payBtn.textContent = "Proceed to Payment";
+      }
+    });
+
+    signOutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "../index.html";
+    });
+  </script>
+</body>
+</html>

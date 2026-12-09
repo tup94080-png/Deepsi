@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DeepSi — Access Confirmed</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+</head>
+<body>
+  <main class="auth-layout">
+    <section class="brand-panel">
+      <div class="brand-content">
+        <div class="logo">DeepSi</div>
+        <h1>Access unlocked.</h1>
+        <p>Your Firebase token and Pesapal transaction both verified cleanly.</p>
+      </div>
+    </section>
+
+    <section class="form-panel">
+      <div class="auth-card">
+        <div class="auth-header">
+          <h2>Subscription Active</h2>
+          <p id="status-text">Checking your Firebase access...</p>
+        </div>
+
+        <div id="details" class="form-status success"></div>
+
+        <div class="auth-footer">
+          <button type="button" id="signout-btn" class="link-btn">Sign out</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import {
+      onAuthStateChanged,
+      signOut,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import {
+      doc,
+      getDoc,
+    } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+    import { auth, db } from "../js/firebase-config.js";
+
+    const statusText = document.getElementById("status-text");
+    const detailsEl = document.getElementById("details");
+    const signOutBtn = document.getElementById("signout-btn");
+
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) {
+        window.location.href = "../index.html";
+        return;
+      }
+
+      const snap = await getDoc(doc(db, "users", user.uid));
+      if (!snap.exists() || snap.data().subscribed !== true) {
+        window.location.href = "./subscription.html";
+        return;
+      }
+
+      const data = snap.data();
+      statusText.textContent = `Welcome, ${user.email}`;
+      detailsEl.textContent = `Plan: ${data.plan || "pro"} | Ref: ${data.orderTrackingId || "verified"}`;
+    });
+
+    signOutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+      window.location.href = "../index.html";
+    });
+  </script>
+</body>
+</html>
