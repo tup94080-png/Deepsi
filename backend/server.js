@@ -63,7 +63,11 @@ async function registerIpn(token) {
     }),
   });
   const data = await res.json();
-  if (!data.ipn_id) throw new Error("Failed to register Pesapal IPN");
+  if (!data.ipn_id) {
+    throw new Error(
+      data.error?.message || JSON.stringify(data)
+    );
+  }
   return data.ipn_id;
 }
 
