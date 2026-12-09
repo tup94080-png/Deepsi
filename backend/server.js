@@ -50,6 +50,7 @@ async function getPesapalToken() {
 }
 
 async function registerIpn(token) {
+  const baseUrl = (process.env.PUBLIC_BASE_URL || "").replace(/\s+/g, "").replace(/\/+$/, "");
   const res = await fetch(`${PESAPAL_BASE}/api/URLSetup/RegisterIPN`, {
     method: "POST",
     headers: {
@@ -58,7 +59,7 @@ async function registerIpn(token) {
       Accept: "application/json",
     },
     body: JSON.stringify({
-      url: `${process.env.PUBLIC_BASE_URL}/api/pesapal/ipn`,
+      url: `${baseUrl}/api/pesapal/ipn`,
       ipn_notification_type: "GET",
     }),
   });
